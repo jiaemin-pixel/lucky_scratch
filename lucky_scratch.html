@@ -1,0 +1,340 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘의 행운 스크래치</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: "Arial", sans-serif;
+  background: linear-gradient(135deg, #ffd6e7, #fff0f5);
+  color: #74334f;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.description {
+  font-size: 15px;
+  margin-bottom: 28px;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: white;
+  border-radius: 25px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px #d78baa55;
+}
+
+/* 숨겨진 행운 메시지 */
+.lucky-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 25px;
+  background: #fffafc;
+}
+
+.lucky-message .emoji {
+  font-size: 65px;
+  margin-bottom: 15px;
+}
+
+.lucky-message h2 {
+  font-size: 24px;
+  color: #ec5d9b;
+  margin: 0 0 15px;
+}
+
+.lucky-message p {
+  font-size: 18px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* 긁는 표면 */
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+button {
+  margin-top: 25px;
+  padding: 14px 30px;
+  border: none;
+  border-radius: 30px;
+  background: #ec6ca5;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 5px 12px #d78baa55;
+}
+
+button:hover {
+  background: #d94c8b;
+}
+
+.footer {
+  margin-top: 22px;
+  font-size: 13px;
+  color: #a15e7c;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🍀 오늘의 행운 카드</h1>
+
+  <p class="description">
+    카드를 긁고 오늘의 행운을 확인해 보세요!
+  </p>
+
+  <div class="card" id="card">
+
+    <div class="lucky-message">
+      <div class="emoji" id="emoji">🌸</div>
+      <h2 id="fortuneTitle">오늘의 행운</h2>
+      <p id="fortuneText">
+        작은 기쁨이 찾아오는 하루가 될 거예요!
+      </p>
+    </div>
+
+    <canvas id="scratchCanvas"></canvas>
+
+  </div>
+
+  <button id="resetButton">🔄 다시 긁기</button>
+
+  <div class="footer">
+    행운은 당신의 손끝에서 시작됩니다 ✨
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("scratchCanvas");
+const ctx = canvas.getContext("2d");
+
+const card = document.getElementById("card");
+
+let isScratching = false;
+let isRevealed = false;
+
+const fortunes = [
+  {
+    emoji: "🍀",
+    title: "행운 가득!",
+    text: "오늘은 뜻밖의 좋은 일이 찾아올 거예요!"
+  },
+  {
+    emoji: "💖",
+    title: "사랑의 행운",
+    text: "따뜻한 마음을 나누는 행복한 하루!"
+  },
+  {
+    emoji: "🌈",
+    title: "새로운 시작",
+    text: "도전하는 일마다 좋은 기회가 찾아와요!"
+  },
+  {
+    emoji: "✨",
+    title: "소원 성취!",
+    text: "마음속에 간직한 소원이 이루어질 거예요!"
+  },
+  {
+    emoji: "🐰",
+    title: "행복한 하루",
+    text: "오늘은 웃을 일이 가득할 거예요!"
+  }
+];
+
+function resizeCanvas() {
+  const rect = card.getBoundingClientRect();
+
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+
+  ctx.setTransform(
+    window.devicePixelRatio, 0,
+    0, window.devicePixelRatio,
+    0, 0
+  );
+
+  drawCover();
+}
+
+function drawCover() {
+  const width = card.clientWidth;
+  const height = card.clientHeight;
+
+  ctx.globalCompositeOperation = "source-over";
+
+  // 스크래치 표면
+  const gradient = ctx.createLinearGradient(
+    0, 0, width, height
+  );
+
+  gradient.addColorStop(0, "#ffb6d5");
+  gradient.addColorStop(1, "#f28ab9");
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+
+  // 표면의 안내 문구
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.font = "bold 24px Arial";
+  ctx.fillText("SCRATCH!", width / 2, height / 2 - 20);
+
+  ctx.font = "16px Arial";
+  ctx.fillText(
+    "여기를 긁어보세요 ✨",
+    width / 2,
+    height / 2 + 20
+  );
+
+  // 긁을 때 투명하게 지워지도록 설정
+  ctx.globalCompositeOperation = "destination-out";
+}
+
+function getPosition(event) {
+  const rect = canvas.getBoundingClientRect();
+
+  return {
+    x: event.clientX - rect.left,
+    y: event.clientY - rect.top
+  };
+}
+
+function scratch(event) {
+  if (!isScratching || isRevealed) return;
+
+  const pos = getPosition(event);
+
+  ctx.beginPath();
+  ctx.arc(pos.x, pos.y, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  checkScratchProgress();
+}
+
+function checkScratchProgress() {
+  const pixels = ctx.getImageData(
+    0, 0, canvas.width, canvas.height
+  ).data;
+
+  let transparentPixels = 0;
+
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] < 128) {
+      transparentPixels++;
+    }
+  }
+
+  const percent =
+    transparentPixels / (pixels.length / 4);
+
+  if (percent > 0.4) {
+    revealFortune();
+  }
+}
+
+function revealFortune() {
+  if (isRevealed) return;
+
+  isRevealed = true;
+
+  ctx.clearRect(
+    0, 0, canvas.width, canvas.height
+  );
+
+  canvas.style.pointerEvents = "none";
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (isRevealed) return;
+
+  isScratching = true;
+  canvas.setPointerCapture(event.pointerId);
+
+  scratch(event);
+});
+
+canvas.addEventListener("pointermove", scratch);
+
+canvas.addEventListener("pointerup", () => {
+  isScratching = false;
+});
+
+canvas.addEventListener("pointercancel", () => {
+  isScratching = false;
+});
+
+function resetCard() {
+  isRevealed = false;
+  isScratching = false;
+
+  canvas.style.pointerEvents = "auto";
+
+  const fortune =
+    fortunes[Math.floor(Math.random() * fortunes.length)];
+
+  document.getElementById("emoji").textContent =
+    fortune.emoji;
+
+  document.getElementById("fortuneTitle").textContent =
+    fortune.title;
+
+  document.getElementById("fortuneText").textContent =
+    fortune.text;
+
+  resizeCanvas();
+}
+
+document.getElementById("resetButton")
+  .addEventListener("click", resetCard);
+
+window.addEventListener("resize", resizeCanvas);
+
+resetCard();
+</script>
+
+</body>
+</html>
